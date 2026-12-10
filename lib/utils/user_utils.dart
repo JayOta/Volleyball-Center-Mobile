@@ -14,6 +14,11 @@ class UserUtils {
     return _authService.currentUser != null;
   }
 
+  // ✅ Verificar se o usuário entrou como visitante (login anônimo)
+  static bool isGuest() {
+    return _authService.currentUser?.isAnonymous ?? false;
+  }
+
   // ✅ Pegar email do usuário
   static String getUserEmail() {
     return _authService.currentUser?.email ?? 'Email não disponível';
@@ -26,6 +31,7 @@ class UserUtils {
 
   // ✅ Pegar nome do usuário (do Authentication)
   static String getUserDisplayName() {
+    if (isGuest()) return 'Visitante';
     return _authService.currentUser?.displayName ?? 'Usuário';
   }
 

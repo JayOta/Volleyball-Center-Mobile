@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:volleyball_center_mobile/main.dart';
@@ -51,10 +52,7 @@ class _LoginState extends State<Login> {
           ),
         );
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => MyApp()),
-        );
+        irParaInicio(context);
       }
     } catch (e) {
       if (mounted) {
@@ -302,7 +300,24 @@ class _LoginState extends State<Login> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 75),
+                      const SizedBox(height: 8),
+                      // Botão Entrar como visitante
+                      OutlinedButton.icon(
+                        onPressed: _isLoading ? null : _entrarComoVisitante,
+                        icon: const Icon(Icons.person_outline,
+                            color: Color(0xFF14276B)),
+                        label: const Text(
+                          'Entrar como visitante',
+                          style: TextStyle(color: Color(0xFF14276B)),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF14276B)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 60),
                       const Text(
                         'Volleyball Center',
                         style:
@@ -319,25 +334,75 @@ class _LoginState extends State<Login> {
     );
   }
 
+  Future<void> _entrarComoVisitante() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await _authService.signInAsGuest();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Você entrou como visitante!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        irParaInicio(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   Future<void> loginGoogle(BuildContext context) async {
     try {
-      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) return;
+      final UserCredential userCredential;
 
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
+      if (kIsWeb) {
+        // Na web, o próprio Firebase Auth abre um popup do Google.
+        // O pacote google_sign_in funciona de outro jeito no navegador,
+        // então usamos o fluxo nativo do Firebase aqui.
+        userCredential =
+            await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider());
+      } else {
+        // No Android/iOS, mantemos o fluxo original com google_sign_in.
+        final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+        if (googleUser == null) return;
 
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
 
-      final UserCredential userCredential =
-          await FirebaseAuth.instance.signInWithCredential(credential);
+        final AuthCredential credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        userCredential =
+            await FirebaseAuth.instance.signInWithCredential(credential);
+      }
 
       final User? user = userCredential.user;
 
       if (user != null) {
+        // Cria o perfil no Firestore no primeiro login com Google
+        await _authService.ensureUserProfile(user);
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -346,10 +411,7 @@ class _LoginState extends State<Login> {
             ),
           );
 
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => MyApp()),
-          );
+          irParaInicio(context);
         }
       }
     } catch (e) {

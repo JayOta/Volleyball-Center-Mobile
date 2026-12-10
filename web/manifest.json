@@ -3,9 +3,9 @@
   "short_name": "VB Center",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0175C2",
-  "theme_color": "#0175C2",
-  "description": "Welcome to you Volleyball area",
+  "background_color": "#14276b",
+  "theme_color": "#14276b",
+  "description": "Notícias, regras, fundamentos, rodízios e história do vôlei.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [

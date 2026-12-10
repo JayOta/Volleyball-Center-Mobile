@@ -45,10 +45,7 @@ class Navbar extends StatelessWidget implements PreferredSizeWidget {
               ),
               onPressed: () {
                 // Navega para a tela principal (MyApp), limpando a pilha.
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (context) => MyApp()),
-                  (Route<dynamic> route) => false,
-                );
+                irParaInicio(context);
               },
               child: SvgPicture.asset(
                 "SvgPicture/logo.svg",

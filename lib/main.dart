@@ -1,5 +1,6 @@
 // ignore_for_file: use_full_hex_values_for_flutter_colors, avoid_unnecessary_containers, sized_box_for_whitespace, deprecated_member_use
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:volleyball_center_mobile/admin.dart';
 import 'package:volleyball_center_mobile/login.dart';
@@ -7,6 +8,7 @@ import 'package:volleyball_center_mobile/loja.dart';
 import 'package:volleyball_center_mobile/fundamentos.dart';
 import 'package:volleyball_center_mobile/menuBar.dart';
 import 'package:volleyball_center_mobile/noticias.dart';
+import 'package:volleyball_center_mobile/widgets/web_phone_frame.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:volleyball_center_mobile/services/firestore_service.dart';
@@ -38,9 +40,30 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      title: 'Volleyball Center',
+      // Na web, o app aparece dentro de uma moldura de celular.
+      // O builder envolve TODAS as rotas (Login, Cadastro, Admin...), então
+      // não precisamos mexer tela por tela. No Android/iOS nada muda.
+      builder: (context, child) {
+        if (!kIsWeb) return child!;
+        return WebPhoneFrame(child: child!);
+      },
       home: AppWidget(title: 'Volleyball Center'),
     );
   }
+}
+
+/// Volta para a tela inicial do app, limpando o histórico de navegação.
+///
+/// Antes, as telas navegavam para `MyApp()`, o que criava um MaterialApp
+/// dentro do outro (e, na web, uma moldura de celular dentro da outra).
+void irParaInicio(BuildContext context) {
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(
+      builder: (context) => const AppWidget(title: 'Volleyball Center'),
+    ),
+    (Route<dynamic> route) => false,
+  );
 }
 
 class AppWidget extends StatefulWidget {

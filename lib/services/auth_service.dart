@@ -97,6 +97,33 @@ class AuthService {
     }
   }
 
+  // Garante que o usuário tenha um documento em 'users' no Firestore.
+  // Usado após o login com Google, que (ao contrário do e-mail/senha)
+  // não passava por nenhum ponto que criasse esse perfil.
+  Future<void> ensureUserProfile(User user) async {
+    bool userExists = await _firestoreService.userExists(user.uid);
+    if (!userExists) {
+      await _firestoreService.createUserProfile(
+        uid: user.uid,
+        name: user.displayName ?? 'Usuário',
+        email: user.email ?? '',
+      );
+    }
+  }
+
+  // Entrar como visitante (login anônimo do Firebase).
+  // O visitante recebe um usuário real (isAnonymous == true), mas sem e-mail
+  // e sem documento na coleção 'users' do Firestore.
+  Future<UserCredential> signInAsGuest() async {
+    try {
+      return await _auth.signInAnonymously();
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    } catch (e) {
+      throw 'Erro inesperado ao entrar como visitante: $e';
+    }
+  }
+
   // Logout
   Future<void> signOut() async {
     try {

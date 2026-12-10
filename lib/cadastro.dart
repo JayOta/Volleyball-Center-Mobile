@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:volleyball_center_mobile/main.dart';
+import 'package:volleyball_center_mobile/login.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:volleyball_center_mobile/services/auth_service.dart';
 
 class Cadastro extends StatefulWidget {
-  const Cadastro({super.key});
+  /// true quando o Cadastro foi aberto a partir da tela de Login.
+  /// Nesse caso, "Fazer login" só precisa voltar (pop). Quando vem de outro
+  /// lugar (ex.: perfil do visitante), precisamos abrir a tela de Login.
+  final bool abertoPeloLogin;
+
+  const Cadastro({super.key, this.abertoPeloLogin = true});
 
   @override
   State<Cadastro> createState() => _CadastroState();
@@ -57,10 +63,7 @@ class _CadastroState extends State<Cadastro> {
         );
 
         // Navegar para a tela principal
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => MyApp()),
-        );
+        irParaInicio(context);
       }
     } catch (e) {
       // Mostrar erro
@@ -309,7 +312,15 @@ class _CadastroState extends State<Cadastro> {
                   // Link para login
                   TextButton(
                     onPressed: () {
-                      Navigator.pop(context);
+                      if (widget.abertoPeloLogin) {
+                        Navigator.pop(context);
+                      } else {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const Login()),
+                        );
+                      }
                     },
                     child: const Text(
                       'Já tem uma conta? Fazer login',
